@@ -1,0 +1,29 @@
+name: Build Custom Linux ISO
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Live-Build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build wget
+
+      - name: Configure and Build ISO
+        run: |
+          mkdir work && cd work
+          lb config --architectures amd64 --distribution bookworm --binary-images iso-hybrid --archive-areas "main contrib non-free non-free-firmware"
+          mkdir -p config/package-lists config/packages.chroot
+          echo "task-xfce-desktop lightdm network-manager-gnome" > config/package-lists/desktop.list.chroot
+          wget -O config/packages.chroot/google-chrome.deb https://google.com
+          sudo lb build
+
+      - name: Upload ISO Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyCustomLinux-ISO
+          path: work/live-image-amd64.hybrid.iso
+          retention-days: 5
